@@ -8,6 +8,10 @@ import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
+import java.text.ParseException;
+import java.time.LocalDate;
+import java.time.Month;
+import java.util.ArrayList;
 
 /**
  *
@@ -18,18 +22,30 @@ public class PrimoEsercizioFileCsv {
     /**
      * @param args the command line arguments
      */
-    public static void main(String[] args) throws FileNotFoundException, IOException {
-        String file = "";
+    public static void main(String[] args) throws IOException, FileNotFoundException, ParseException{
+        Gestione gestioneFile = new Gestione("0_PresenzeStudenti.csv");
         
-        Gestione gestioneFile = new Gestione();
+        gestioneFile.leggeFile();
+        gestioneFile.numAssenze();
+        ArrayList<String> assenzeStudenti = gestioneFile.getAssenzeStudenti();
+        gestioneFile.studentiPresenti();
+        ArrayList<String> studentiPresenti = gestioneFile.getStudentiPresenti();
         
-            try(BufferedReader reader = new BufferedReader(new FileReader(file))){
-            String line;
-            while((line = reader.readLine()) != null){
-                
-            }
+        LocalDate start = LocalDate.of(2026, 01, 15);
+        LocalDate end = LocalDate.of(2026, 01, 16);
+        
+        int numPresenti = gestioneFile.checkPresenzaInRange(start, end);
+        
+        for(String line: assenzeStudenti){
+            System.out.println(line);
         }
         
+        for(String line: studentiPresenti){
+            System.out.println("studenti sempre presenti:");
+            System.out.println(line);
+        }
+        
+        System.out.println("il numero dei studenti presenti tra range: " + numPresenti);
     }
     
 }
