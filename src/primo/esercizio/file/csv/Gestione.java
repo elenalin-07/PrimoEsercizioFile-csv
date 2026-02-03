@@ -20,73 +20,82 @@ import java.util.ArrayList;
  */
 public class Gestione {
    ArrayList<Presenza> lista;
-   String filePath;
-   ArrayList<String> assenzeStudente;
-   ArrayList<String> studentiPresenti;
+   GestitoreFile gf;
+   ArrayList<Studente> listaStudenti;
    
    public Gestione(String f){
        lista = new ArrayList<>();
-       assenzeStudente = new ArrayList<>();
-       filePath = f;
-       studentiPresenti = new ArrayList<>();
+       listaStudenti = new ArrayList<>();
+       gf = new GestitoreFile(f);
    }
     
-    public void addPresenza(String line) throws ParseException{
-        String[] dati = line.split(",");
-        Presenza p = new Presenza(dati);
-        lista.add(p);
-    }
-    
-    public void leggeFile() throws FileNotFoundException, IOException, ParseException{
-        try(BufferedReader reader = new BufferedReader(new FileReader(filePath))){
-            String line;
-            int i = 0;
-            while((line = reader.readLine()) != null){
-                if(i != 0){
-                    addPresenza(line);
+   public boolean checkEsiste(Studente s1, boolean stato){
+       for(Studente s2 : listaStudenti){
+           if(s1.getNome().equals(s2.getNome())){
+               if(stato){
+                    s2.addPresenza();
                 }
-                i++;
+                else{
+                    s2.addAssenze();
+                }
+               return true;
+           }
+       }
+       return false;
+   }
+   
+    public void studenti(){
+        String nome;
+        boolean stato, primo = true;
+        LocalDate data;
+        Studente s;
+        Presenza p;
+        for(int i = 0; i < lista.size(); i++){
+            p = lista.get(i);
+            nome = p.getNome();
+            stato = p.getStato();
+            data= p.getData();
+            s = new Studente(nome, data);
+            if(stato){
+                    s.addPresenza();
+                }
+                else{
+                    s.addAssenze();
+                }
+            if(!primo){
+                if(!checkEsiste(s, stato)){
+                    listaStudenti.add(s);
+                }
+                
+            }
+            else{
+                listaStudenti.add(s);
+                primo = false;
             }
         }
     }
     
-    public void writeFile(Presenza p) throws IOException{
-        try(BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))){
-            writer.append(p.line());
+    public void stampaListStu(){
+        for(Studente s : listaStudenti){
+            System.out.println(s.getNome() + ", assenze: " + s.getNumAssenze() + ", presenze: " + s.getNumPresenze());
         }
+    }
+    public void leggeFile() throws FileNotFoundException, IOException, ParseException{
+        gf.leggeFile();
+        lista = gf.getLista();
     }
     
     public void numAssenze(){
-        for(int i = 0; i < lista.size(); i++){
-            int nAssenze = 0;
-            String nome = lista.get(i).getNome();
-            for(int j = 0; j < lista.size(); j++){
-                if(lista.get(j).getNome().equals(nome)){
-                    if(!lista.get(j).getStato()){
-                        nAssenze++;
-                    }
-                }
-            }
-            assenzeStudente.add("nome: " + nome + " il numero di assenze: " + nAssenze);
+        for(Studente s : listaStudenti){
+            System.out.println(s.getNome() + ", assenze: " + s.getNumAssenze());
         }
     }
     
-    public boolean assenze(String n){
-        for(int i = 0; i < lista.size(); i++){
-            if(lista.get(i).getNome().equals(n)){
-                if(!lista.get(i).getStato()){
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
     
-    public void studentiPresenti(){
-        for(int i = 0; i < lista.size(); i++){
-            Presenza p = lista.get(i);
-            if(assenze(p.getNome())){
-                studentiPresenti.add(p.getNome());
+    public void studentiSemprePresenti(){
+        for(Studente s : listaStudenti){
+            if(s.getNumAssenze() == 0){
+                System.out.println(s.getNome());
             }
         }
     }
@@ -98,23 +107,28 @@ public class Gestione {
         return (!date.isBefore(start)) && (!date.isAfter(end));
     }
     
-    public int checkPresenzaInRange(LocalDate start, LocalDate end){
-        int numPresenze = 0;
+    public void checkPresenzaInRange(LocalDate start, LocalDate end){
+        ArrayList<Presenza> nomi = new ArrayList<>();
+        ArrayList<String> lines = new ArrayList<>();
         for(Presenza p : lista){
             if(dateInRange(p.getData(), start, end)){
-                if(p.getStato()){
-                    numPresenze++;
-                }
+               nomi.add(p);
             }
         }
-        return numPresenze;
+        for(int i = 0; i < nomi.size(); i++){
+            int presenze = 0;
+            for(int j = 0; j < nomi.size(); j++){
+                if(nomi.get(j).getNome().equals(nomi.get(i).getNome())){
+                    if(nomi.get(j).getStato()) presenze++;
+                }
+            }
+            String line = nomi.get(i).getNome() + ", presenze: " + presenze;
+            if(!lines.contains(line)) lines.add(line);
+        }
+        
+        for(String line : lines){
+            System.out.println(line);
+        }
     }
     
-    public ArrayList<String> getStudentiPresenti(){
-        return studentiPresenti;
-    }
-    
-    public ArrayList<String> getAssenzeStudenti(){
-        return assenzeStudente;
-    }
 }
